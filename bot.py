@@ -231,70 +231,70 @@ async def e_type(message: types.Message, state: FSMContext):
 @dp.message(EveningLog.duration)
 
 async def e_dur(message: types.Message, state: FSMContext):
-try:
-await state.update_data(duration_min=int(message.text))
-kb = ReplyKeyboardMarkup(
-keyboard=[
-[KeyboardButton(text=str(i)) for i in range(1, 6)],
-[KeyboardButton(text=str(i)) for i in range(6, 11)]
-],
-resize_keyboard=True
-)
-await message.answer("3️⃣ Rate Session Effort (Borg RPE 1–10) (1 = easy, 10 = max effort):", parse_mode="Markdown", reply_markup=kb)
-await state.set_state(EveningLog.rpe)
-except ValueError:
+    try:
+        await state.update_data(duration_min=int(message.text))
+        kb = ReplyKeyboardMarkup(
+        keyboard=[
+        [KeyboardButton(text=str(i)) for i in range(1, 6)],
+        [KeyboardButton(text=str(i)) for i in range(6, 11)]
+        ],
+        resize_keyboard=True
+        )
+        await message.answer("3️⃣ Rate Session Effort (Borg RPE 1–10) (1 = easy, 10 = max effort):", parse_mode="Markdown", reply_markup=kb)
+        await state.set_state(EveningLog.rpe)
+    except ValueError:
 await message.answer("Enter minutes as a whole number (e.g., 120):")
 @dp.message(EveningLog.rpe)
 async def e_rpe(message: types.Message, state: FSMContext):
-if message.text not in [str(i) for i in range(1, 11)]:
-return await message.answer("Select a number from 1 to 10:")
-data = await state.get_data()
-rpe = int(message.text)
-srpe_load = rpe * data["duration_min"]
-athlete = get_athlete(message.from_user.id)
-await message.answer("⏳ Calculating workload (sRPE/ACWR) and building recovery protocol...", reply_markup=main_kb)
-supabase.table("recovery_logs").insert({
-"telegram_id": message.from_user.id,
-"log_type": "evening",
-"workout_type": data["workout_type"],
-"duration_min": data["duration_min"],
-"rpe": rpe,
-"srpe_load": srpe_load
-}).execute()
-acute, acwr = calculate_acwr(message.from_user.id)
-prompt = (
-f"EVENING RECOVERY REPORT:\nAthlete: Weight={athlete['weight_kg']}kg, Stroke={athlete['primary_stroke']}, Sex={athlete['sex']}.\n"
-f"Today's Workout: Type={data['workout_type']}, Duration={data['duration_min']} min, RPE={rpe}/10, sRPE Load={srpe_load} AU.\n"
-f"7-Day Acute Load={acute} AU, ACWR={acwr}.\n"
-f"Generate the structured Evening Recovery Protocol (Readiness/Load, Refuel & Rehydrate in exact grams, 2-3 Dryland Exercises for {athlete['primary_stroke']}, CNS & Sleep Target)."
-)
-advice = await ask_gemini(prompt)
-await state.clear()
-await message.answer(advice)
+    if message.text not in [str(i) for i in range(1, 11)]:
+        return await message.answer("Select a number from 1 to 10:")
+    data = await state.get_data()
+    rpe = int(message.text)
+    srpe_load = rpe * data["duration_min"]
+    athlete = get_athlete(message.from_user.id)
+    await message.answer("⏳ Calculating workload (sRPE/ACWR) and building recovery protocol...", reply_markup=main_kb)
+    supabase.table("recovery_logs").insert({
+        "telegram_id": message.from_user.id,
+        "log_type": "evening",
+        "workout_type": data["workout_type"],
+        "duration_min": data["duration_min"],
+        "rpe": rpe,
+        "srpe_load": srpe_load
+    }).execute()
+    acute, acwr = calculate_acwr(message.from_user.id)
+    prompt = (
+    f"EVENING RECOVERY REPORT:\nAthlete: Weight={athlete['weight_kg']}kg, Stroke={athlete['primary_stroke']}, Sex={athlete['sex']}.\n"
+    f"Today's Workout: Type={data['workout_type']}, Duration={data['duration_min']} min, RPE={rpe}/10, sRPE Load={srpe_load} AU.\n"
+    f"7-Day Acute Load={acute} AU, ACWR={acwr}.\n"
+    f"Generate the structured Evening Recovery Protocol (Readiness/Load, Refuel & Rehydrate in exact grams, 2-3 Dryland Exercises for {athlete['primary_stroke']}, CNS & Sleep Target)."
+    )
+    advice = await ask_gemini(prompt)
+    await state.clear()
+    await message.answer(advice)
 @dp.message(F.text == "📊 My Stats & ACWR")
 async def show_stats(message: types.Message):
-athlete = get_athlete(message.from_user.id)
-if not athlete:
-return await message.answer("Please press /start first to create your profile.")
-acute, acwr = calculate_acwr(message.from_user.id)
-await message.answer(
-f"📊 Athlete Profile & Workload\n"
-f"• Weight: {athlete['weight_kg']} kg | Stroke: {athlete['primary_stroke']}\n"
-f"• Baseline RHR: {athlete['baseline_rhr']} bpm\n"
-f"• 7-Day Acute Load: {acute} AU\n"
-f"• Current ACWR: {acwr} (Optimal: 0.80 – 1.30)",
-parse_mode="Markdown"
-)
+    athlete = get_athlete(message.from_user.id)
+    if not athlete:
+        return await message.answer("Please press /start first to create your profile.")
+    acute, acwr = calculate_acwr(message.from_user.id)
+    await message.answer(
+        f"📊 Athlete Profile & Workload\n"
+        f"• Weight: {athlete['weight_kg']} kg | Stroke: {athlete['primary_stroke']}\n"
+        f"• Baseline RHR: {athlete['baseline_rhr']} bpm\n"
+        f"• 7-Day Acute Load: {acute} AU\n"
+        f"• Current ACWR: {acwr} (Optimal: 0.80 – 1.30)",
+        parse_mode="Markdown"
+    )
 async def health_check(request):
-return web.Response(text="SwimRecover AI Bot is running!")
+    return web.Response(text="SwimRecover AI Bot is running!")
 async def main():
-app = web.Application()
-app.router.add_get("/", health_check)
-runner = web.AppRunner(app)
-await runner.setup()
-port = int(os.environ.get("PORT", 8000))
-site = web.TCPSite(runner, "0.0.0.0", port)
-await site.start()
-await dp.start_polling(bot)
+    app = web.Application()
+    app.router.add_get("/", health_check)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    port = int(os.environ.get("PORT", 8000))
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
+    await dp.start_polling(bot)
 if name == "main":
-asyncio.run(main())
+    asyncio.run(main())
