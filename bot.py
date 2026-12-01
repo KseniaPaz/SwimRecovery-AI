@@ -243,7 +243,7 @@ async def e_dur(message: types.Message, state: FSMContext):
         await message.answer("3️⃣ Rate Session Effort (Borg RPE 1–10) (1 = easy, 10 = max effort):", parse_mode="Markdown", reply_markup=kb)
         await state.set_state(EveningLog.rpe)
     except ValueError:
-await message.answer("Enter minutes as a whole number (e.g., 120):")
+        await message.answer("Enter minutes as a whole number (e.g., 120):")
 @dp.message(EveningLog.rpe)
 async def e_rpe(message: types.Message, state: FSMContext):
     if message.text not in [str(i) for i in range(1, 11)]:
