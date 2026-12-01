@@ -23,7 +23,7 @@ supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 ai_client = genai.Client(api_key=GEMINI_API_KEY)
 
 class Onboarding(StatesGroup):
-    weight = State()
+  weight = State()
     stroke = State()
     sex = State()
     rhr = State()
