@@ -296,5 +296,3 @@ async def main():
     site = web.TCPSite(runner, "0.0.0.0", port)
     await site.start()
     await dp.start_polling(bot)
-if__name__ == "__main__":
-    asyncio.run(main())
